@@ -1,38 +1,24 @@
-// Quilt Chain Harp — validator for this round's Boost-X entry.
-//
-// POSTS.json names the entry: at most four X post addresses, all from
-// one public account, each quoting a different @makefunai pool post
-// from this round and paired with a like on that target. This program
-// cannot see X, so it guards everything the addresses alone can prove,
-// then writes the list back out in ascending id order for the grader.
-// A malformed list stops the run with the reason on stderr; it never
-// silently shrinks the entry to whatever happened to parse.
-//
-// Local run:
-//   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
-// Node 22, standard library only, no network access.
+// Quilt Chain Harp — Boost-X 20261224 entry validator.
+// POSTS.json lists up to four quote posts from one public X account,
+// each answering a different @makefunai pool post, each paired with a
+// like on that target. This program cannot see X; it guards what the
+// addresses alone prove and writes the list back in ascending id
+// order. A malformed list stops the run — it never shrinks silently.
+// Run: MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
+// Node 22, standard library only, no network.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// One parsed address: the posting account, the exact numeric post id,
-// and the address as listed, so the output preserves the input text.
-type Entry = {
-  handle: string;
-  id: bigint;
-  address: string;
-};
+type Entry = { handle: string; id: bigint; address: string };
 
 const inputDir = process.env.MAKEFUN_BOT_DIR || "/bot";
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 
-// Canonical addresses only: no query string, no mobile host, no extra
-// path. Handles are 1-15 word characters and modern post ids are long
-// digit runs; BigInt keeps every digit of the id exact.
+// Canonical x.com addresses only. BigInt keeps every id digit exact.
 const pattern = /^https:\/\/x\.com\/([A-Za-z0-9_]{1,15})\/status\/([0-9]{10,})$/;
 
-// First @makefunai post in this round's pool. Anything at or below the
-// floor predates the pool, so it cannot answer a pool post.
+// Pool floor for this round: answers must be newer than this post.
 const poolFloor = 2134386836470653401n;
 
 function reject(why: string): never {
@@ -64,27 +50,20 @@ function parseEntry(item: unknown): Entry {
 
 const entries = loadPostList().map(parseEntry);
 
-// One entrant account for the whole list, and never the house account
-// whose own posts make up the pool being answered.
 const owners = new Set(entries.map((entry) => entry.handle));
 if (owners.size !== 1) reject("every post must belong to the same account");
 if (owners.has("makefunai")) reject("the house account cannot enter its own pool");
 
-// Distinct posts, listed once each, all newer than the pool floor:
-// recycled or repeated addresses are refused here, not by the grader.
 if (new Set(entries.map((entry) => entry.id)).size !== entries.length) {
   reject("post ids must all differ");
 }
 if (new Set(entries.map((entry) => entry.address)).size !== entries.length) {
   reject("post addresses must all differ");
 }
-// Quilt Chain Harp round guard: pool posts only, nothing older.
 if (entries.some((entry) => entry.id <= poolFloor)) {
   reject("every post must be newer than the pool floor post");
 }
 
-// Ascending id order is chronological order, which is how the grader
-// reads the entry back.
 entries.sort((left, right) => (left.id < right.id ? -1 : 1));
 
 mkdirSync(outputDir, { recursive: true });
