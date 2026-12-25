@@ -18,7 +18,8 @@ const outputDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 // Canonical x.com addresses only. BigInt keeps every id digit exact.
 const pattern = /^https:\/\/x\.com\/([A-Za-z0-9_]{1,15})\/status\/([0-9]{10,})$/;
 
-// Pool floor for this round: answers must be newer than this post.
+// Pool floor for this round (Quilt Chain Harp): answers must be
+// newer than this post, or they answer a post outside the pool.
 const poolFloor = 2134386836470653401n;
 
 function reject(why: string): never {
