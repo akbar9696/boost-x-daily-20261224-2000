@@ -78,6 +78,7 @@ if (new Set(entries.map((entry) => entry.id)).size !== entries.length) {
 if (new Set(entries.map((entry) => entry.address)).size !== entries.length) {
   reject("post addresses must all differ");
 }
+// Quilt Chain Harp round guard: pool posts only, nothing older.
 if (entries.some((entry) => entry.id <= poolFloor)) {
   reject("every post must be newer than the pool floor post");
 }
